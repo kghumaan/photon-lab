@@ -119,6 +119,7 @@ export async function POST(request: NextRequest) {
       status: "confirmed" as const,
       send,
       patientMessageDraft: draftPatientMessage(action),
+      patientName: action.patientName,
     });
   }
 
@@ -152,6 +153,7 @@ export async function POST(request: NextRequest) {
       status: "confirmed" as const,
       send,
       patientMessageDraft: draftPatientMessage(action),
+      patientName: action.patientName,
     });
   } catch (error) {
     if (error instanceof PhotonPermissionDeniedError) {
@@ -175,6 +177,7 @@ export async function POST(request: NextRequest) {
         status: "confirmed" as const,
         send,
         patientMessageDraft: draftPatientMessage(action),
+        patientName: action.patientName,
       });
     }
 

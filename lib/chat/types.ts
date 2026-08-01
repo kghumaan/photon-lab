@@ -41,6 +41,19 @@ export type ChatItem =
       riskLevel: "routine" | "review";
       fields: { label: string; value: string }[];
       status: "pending" | "resolving" | "confirmed" | "declined";
+    }
+  | {
+      kind: "patient_preview";
+      id: string;
+      patientName: string;
+      /** The drafted plain-language patient message (see
+       *  lib/agent/patient-message.ts). Rendered as a phone/SMS mockup, not
+       *  a plain chat bubble — this demo has no real messaging channel, so
+       *  it's a preview of what a patient would see, not evidence anything
+       *  was sent. Kept as its own ChatItem kind rather than a plain
+       *  "message" so the UI can visually distinguish "drafted for the
+       *  patient" from "said to the clinician". */
+      text: string;
     };
 
 /**

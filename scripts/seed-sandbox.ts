@@ -109,12 +109,14 @@ interface SeedPatientDef {
 }
 
 /**
- * Three realistic-ish patients covering: a plain refill candidate with no
- * known allergies, a patient with a documented drug allergy (penicillin),
- * and a patient with a second, differently-classed drug allergy (a sulfa
- * antibiotic component) — enough variety to exercise both the eligibility
- * and controlled-substance/allergy paths in lib/photon/eligibility.ts and a
- * future prescriptionScreen call.
+ * Five realistic-ish patients. The first three (Alvarez/Whitfield/Natarajan)
+ * predate the psychiatry reframe and are left as-is — harmless extra
+ * dropdown entries, and Natarajan's Sertraline history is still psych-
+ * relevant. Chen and Vasquez were added specifically for the reframe: real
+ * controlled-substance histories (a Schedule II stimulant, a Schedule IV
+ * benzodiazepine) so the demo's centerpiece safety-gating story has real
+ * Photon-side data behind it, not just the DEMO_MEDICATION_OPTIONS picker
+ * override in app/page.tsx.
  */
 const SEED_PATIENTS: SeedPatientDef[] = [
   {
@@ -164,6 +166,43 @@ const SEED_PATIENTS: SeedPatientDef[] = [
       },
     ],
     allergies: [{ searchTerm: "sulfamethoxazole", comment: "Rash; avoid sulfa antibiotics." }],
+  },
+  {
+    externalId: "photon-lab-seed-marcus-chen",
+    name: { first: "Marcus", last: "Chen" },
+    dateOfBirth: "1996-02-11",
+    sex: "MALE",
+    phone: "+14155550104",
+    allergyStatus: "NO_KNOWN_ALLERGIES",
+    medications: [
+      {
+        searchTerm: "Adderall",
+        preferGenericName: "Amphetamine",
+        comment: "ADHD, Schedule II — deliberately picked to exercise the controlled-substance review gate with real Photon-side history.",
+      },
+    ],
+    allergies: [],
+  },
+  {
+    externalId: "photon-lab-seed-elena-vasquez",
+    name: { first: "Elena", last: "Vasquez" },
+    dateOfBirth: "1983-07-29",
+    sex: "FEMALE",
+    phone: "+14155550105",
+    allergyStatus: "ALLERGIES_SET",
+    medications: [
+      {
+        searchTerm: "Clonazepam 1 mg Oral tablet",
+        preferGenericName: "Clonazepam",
+        comment: "Panic disorder, Schedule IV benzodiazepine.",
+      },
+      {
+        searchTerm: "Lamotrigine 100 mg Oral tablet",
+        preferGenericName: "Lamotrigine",
+        comment: "Mood stabilizer, not controlled — a routine-path refill candidate on the same patient as a controlled one.",
+      },
+    ],
+    allergies: [{ searchTerm: "codeine", comment: "Nausea/vomiting on exposure, reported 2015." }],
   },
 ];
 

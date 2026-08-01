@@ -6,6 +6,7 @@ import type { ChatItem } from "@/lib/chat/types";
 import { MessageBubble } from "./MessageBubble";
 import { ConfirmCard } from "./ConfirmCard";
 import { FriendlyStepLine } from "./FriendlyStepLine";
+import { PatientPreviewCard } from "./PatientPreviewCard";
 
 /**
  * Purely presentational. Renders the full item list, including "tool" items
@@ -97,6 +98,8 @@ export function ChatPanel({
                     <MessageBubble item={item} />
                   ) : item.kind === "confirm" ? (
                     <ConfirmCard item={item} onResolve={onResolve ?? (() => {})} />
+                  ) : item.kind === "patient_preview" ? (
+                    <PatientPreviewCard item={item} />
                   ) : null}
                 </motion.div>
               );

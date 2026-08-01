@@ -30,6 +30,7 @@ interface ConfirmSuccessBody {
   status: "confirmed" | "declined";
   send?: ConfirmSendResult;
   patientMessageDraft?: string;
+  patientName?: string;
 }
 
 let idCounter = 0;
@@ -250,15 +251,21 @@ export function useTriageSession() {
           ]);
 
           if (result.patientMessageDraft) {
-            // Framed explicitly as a preview, not an outcome: this app has no
-            // real patient-messaging channel (Photon doesn't provide one),
-            // so nothing was actually sent here — same "never claim
-            // something that didn't happen" rule as the simulated-send
-            // state above.
-            appendMessage(
-              "assistant",
-              `This demo has no patient-messaging channel wired up, but if it did, here's what it might send: "${result.patientMessageDraft}"`
-            );
+            // Rendered as a phone/SMS mockup (see PatientPreviewCard), not a
+            // plain chat line — explicitly labeled a preview there too:
+            // this app has no real patient-messaging channel (Photon
+            // doesn't provide one), so nothing was actually sent, same
+            // "never claim something that didn't happen" rule as the
+            // simulated-send state above.
+            setItems((prev) => [
+              ...prev,
+              {
+                kind: "patient_preview",
+                id: localId("patient-preview"),
+                patientName: result.patientName ?? "the patient",
+                text: result.patientMessageDraft as string,
+              },
+            ]);
           }
         }
       } catch (error) {

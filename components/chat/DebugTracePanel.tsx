@@ -25,7 +25,7 @@ export function DebugTracePanel({ items }: { items: ToolItem[] }) {
   }, [items.length]);
 
   return (
-    <div className="flex max-h-[22rem] w-full max-w-xs flex-col self-start overflow-hidden rounded-2xl border border-border bg-surface-muted shadow-sm">
+    <div className="flex max-h-[22rem] w-full flex-col self-start overflow-hidden rounded-2xl border border-border bg-surface-muted shadow-sm">
       <header className="shrink-0 border-b border-border bg-surface px-4 py-3">
         <p
           className="text-[0.6875rem] font-semibold uppercase text-foreground/50"

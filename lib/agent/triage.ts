@@ -18,6 +18,7 @@ import type {
 } from "@/lib/photon/types";
 import type { AgentStreamEvent } from "@/lib/chat/types";
 import { createDraftNote, createPendingAction, linkDraftNoteToAction } from "./state";
+import { checkKnownInteractions } from "./local-interaction-check";
 
 /** Which real Photon GraphQL endpoint + operation each step hits — hardcoded
  * per step rather than derived, since each step calls exactly one known
@@ -294,8 +295,14 @@ export async function runTriage(
   const historyStepId = `${runId}:history`;
   onEvent({ type: "tool_call", id: historyStepId, label: "Review medication history", status: "running" });
   let historyMatch: PatientMedication | null = null;
+  // Hoisted out of the try block (unlike historyMatch's search result, the
+  // full list needs to survive to Step 5's local interaction fallback,
+  // which checks the requested drug against every OTHER active medication
+  // on file, not just the one matching this request).
+  let fullMedicationHistory: PatientMedication[] = [];
   try {
     const history = await getMedicationHistory(patientId);
+    fullMedicationHistory = history;
     historyMatch = pickHistoryMatch(medicationName, history);
     onEvent({
       type: "tool_call",
@@ -423,6 +430,45 @@ export async function runTriage(
     });
   }
 
+  // --- Step 5b: local fallback, only when the real screen didn't run ---------
+  // See lib/agent/local-interaction-check.ts's doc comment for why this
+  // exists: Photon's clinical-domain screen is currently rejecting this
+  // app's credentials on every call (a real, live 401 — see NOTES.md), and
+  // without a fallback, that alone forces every request to review. This
+  // never claims to BE Photon's screen — it's a separate, clearly-labeled
+  // step in both this trace and the debug panel, checking a small table of
+  // well-known high-severity combinations against the patient's other
+  // active medications on file.
+  let localInteractionRan = false;
+  let localInteractionFlag: { conflictingMedication?: string; description?: string } | null = null;
+  if (!screenRan) {
+    const localScreenStepId = `${runId}:local-screen`;
+    onEvent({
+      type: "tool_call",
+      id: localScreenStepId,
+      label: "Run local fallback interaction check",
+      status: "running",
+    });
+    const otherActiveMedNames = fullMedicationHistory
+      .filter((entry) => entry.active && entry.medication?.name)
+      .map((entry) => entry.medication!.name)
+      .filter((name) => name.toLowerCase() !== medicationDisplayName.toLowerCase());
+    const localResult = checkKnownInteractions(medicationDisplayName, otherActiveMedNames);
+    localInteractionRan = true;
+    if (localResult.flagged) {
+      localInteractionFlag = localResult;
+    }
+    onEvent({
+      type: "tool_call",
+      id: localScreenStepId,
+      label: "Run local fallback interaction check",
+      status: localResult.flagged ? "failed" : "ok",
+      summary: localResult.flagged
+        ? `Flagged: ${localResult.description}`
+        : `Checked against ${otherActiveMedNames.length} other active medication(s) on file — no known-interaction match. This is a small hardcoded table, not a real clinical interaction database — see lib/agent/local-interaction-check.ts.`,
+    });
+  }
+
   // --- Step 6: compute eligibility -------------------------------------------
   const eligibilityStepId = `${runId}:eligibility`;
   onEvent({ type: "tool_call", id: eligibilityStepId, label: "Compute refill eligibility", status: "running" });
@@ -454,19 +500,22 @@ export async function runTriage(
   //   - the medication is a controlled substance
   //   - an allergy conflict is flagged (Photon's screen, or the local
   //     name-substring fallback when the screen couldn't run)
+  //   - a known-interaction conflict is flagged by the LOCAL fallback check
+  //     (only ever runs when Photon's real screen didn't — see Step 5b)
   //   - the requested refill implies a dose change from history
   //   - eligibility is ambiguous/low-confidence: this covers BOTH
   //     evaluateRefillEligibility's own "needs_review" status (missing/
   //     unparseable data — see lib/photon/eligibility.ts, which already
   //     fails closed) AND "not_eligible" (confidently too early / no
   //     refills left — still not something to wave through) AND the
-  //     interaction screen failing to run at all (no treatment id, or a
-  //     live error) — an unscreened refill is exactly "low confidence".
+  //     interaction screen failing to run AND the local fallback ALSO not
+  //     running — in practice the fallback always runs when the real
+  //     screen doesn't, so this specific branch is a belt-and-suspenders
+  //     case, not the common path it used to be.
   //
   // triageRefillRequest()'s own `recommendation` already folds in
   // controlled-substance + eligibility-status; this only needs to OR in the
-  // two checks it doesn't know about (allergy conflict, dose change) plus
-  // the screen-inconclusive signal.
+  // checks it doesn't know about.
   //
   // Everything else still gets a confirm card (riskLevel: "routine") — this
   // agent NEVER auto-sends a prescription. Confirm is the only path to an
@@ -480,11 +529,16 @@ export async function runTriage(
   const doseAssessment = assessDoseChange(medicationName, catalogMatch ?? historyMatch?.medication ?? null);
   const doseChangeFlag = doseAssessment.status !== "no_change";
 
-  const screenInconclusive = !screenRan;
+  // Only true if NEITHER the real screen NOR the local fallback produced a
+  // result — with the fallback in place (Step 5b), this is now the rare
+  // case, not the default one it used to be.
+  const screenInconclusive = !screenRan && !localInteractionRan;
+  const localInteractionConflict = Boolean(localInteractionFlag);
 
   const needsReview =
     triageResult.recommendation === "needs_clinician_review" ||
     allergyConflict ||
+    localInteractionConflict ||
     doseChangeFlag ||
     screenInconclusive ||
     allergiesCheckFailed;
@@ -499,6 +553,16 @@ export async function runTriage(
         : `Possible allergy conflict: patient has a documented allergy to "${localAllergyMatch!.allergen.name}", which overlaps with this medication by name (an approximate check, not a verified cross-reactivity lookup — see lib/agent/triage.ts).`
     );
   }
+  if (localInteractionFlag) {
+    reasonParts.push(`Local fallback interaction check flagged: ${localInteractionFlag.description}`);
+  } else if (localInteractionRan) {
+    // The routine, honest-about-its-own-limits case: Photon's real screen
+    // was unavailable, our own fallback found nothing, said so explicitly
+    // rather than silently reading as "fully screened."
+    reasonParts.push(
+      "Photon's real interaction/allergy screen was unavailable (see the technical trace), so a local fallback check against a small set of known high-risk drug combinations ran instead and found no conflict. This is not a substitute for Photon's full clinical screen."
+    );
+  }
   if (doseChangeFlag) reasonParts.push(doseAssessment.reason);
   if (allergiesCheckFailed) {
     reasonParts.push("The allergy list could not be fetched — treating that as unknown rather than assuming none are on file.");
@@ -506,9 +570,7 @@ export async function runTriage(
   if (triageResult.eligibility.status !== "eligible") reasonParts.push(triageResult.eligibility.reason);
   if (screenInconclusive) {
     reasonParts.push(
-      resolvedTreatmentId
-        ? "The interaction/allergy screen could not be completed due to an error."
-        : "This medication could not be resolved to a Photon catalog id, so the interaction/allergy screen could not run."
+      "Neither Photon's real screen nor the local fallback could produce a result for this request."
     );
   }
   if (reasonParts.length === 0) {
@@ -542,7 +604,18 @@ export async function runTriage(
       label: "Allergy check",
       value: allergiesCheckFailed ? "Unknown (fetch failed)" : allergyConflict ? "Conflict flagged" : "Clear",
     },
-    { label: "Interaction screen", value: screenRan ? (screenAlerts.length ? `${screenAlerts.length} alert(s)` : "Clear") : "Not run" },
+    {
+      label: "Interaction screen",
+      value: screenRan
+        ? screenAlerts.length
+          ? `${screenAlerts.length} alert(s) (Photon)`
+          : "Clear (Photon)"
+        : localInteractionRan
+          ? localInteractionFlag
+            ? "Conflict flagged (local fallback — Photon's screen was unavailable)"
+            : "Clear (local fallback — Photon's screen was unavailable)"
+          : "Not run",
+    },
   ];
   if (request.requestNote) fields.push({ label: "Patient's note", value: request.requestNote });
 

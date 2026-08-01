@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { motion } from "motion/react";
+import { createPortal } from "react-dom";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { DebugTracePanel } from "@/components/chat/DebugTracePanel";
 import { useTriageSession } from "@/components/chat/useTriageSession";
@@ -39,20 +39,28 @@ const STATUS_META: Record<RowStatus, { label: string; className: string }> = {
 /**
  * One row in the refill queue: auto-triages itself on mount (this is the
  * "your queue triages itself" beat — a clinic doesn't process refills one at
- * a time, it processes a batch), reports its own status up to QueueView for
- * the bulk-confirm count, and expands in place to the same ChatPanel +
- * DebugTracePanel used everywhere else in this app — not a separate,
- * simplified detail view. Each row owns its own useTriageSession() instance;
- * that's the actual state, QueueView never reaches into it directly, it only
- * gets a status string and a "confirm now" signal.
+ * a time, it processes a batch), and reports its own status up to QueueView
+ * for the bulk-confirm count.
+ *
+ * The row itself is just a compact button — full detail (the same ChatPanel
+ * + DebugTracePanel used everywhere else) renders into `detailTarget`, a DOM
+ * node QueueView owns in its right-hand panel, via a React portal. That's a
+ * deliberate change from an earlier inline-accordion version: expanding a
+ * row in place, in a narrow scrolling list, read as cluttered — there's
+ * simply more room on the right, and it keeps the queue itself scannable
+ * while a request is open. Each row still owns its own useTriageSession()
+ * instance regardless of where its content is rendered; QueueView never
+ * reaches into that state directly, it only gets a status string, a
+ * "confirm now" signal, and (when selected) a place to portal into.
  */
 export function QueueRow({
   patientId,
   patientName,
   medicationName,
   note,
-  expanded,
-  onToggle,
+  selected,
+  onSelect,
+  detailTarget,
   bulkConfirmSignal,
   onStatusChange,
 }: {
@@ -60,8 +68,10 @@ export function QueueRow({
   patientName: string;
   medicationName: string;
   note?: string;
-  expanded: boolean;
-  onToggle: () => void;
+  selected: boolean;
+  onSelect: () => void;
+  /** Non-null only when this row is the selected one — see QueueView. */
+  detailTarget: HTMLElement | null;
   bulkConfirmSignal: number;
   onStatusChange: (status: RowStatus) => void;
 }) {
@@ -107,11 +117,13 @@ export function QueueRow({
   const meta = STATUS_META[status];
 
   return (
-    <div className="overflow-hidden rounded-photon border border-border bg-surface">
+    <>
       <button
         type="button"
-        onClick={onToggle}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-muted"
+        onClick={onSelect}
+        className={`flex w-full items-center justify-between gap-3 rounded-photon border px-4 py-3 text-left transition-colors ${
+          selected ? "border-navy/30 bg-navy/[0.04]" : "border-border bg-surface hover:bg-surface-muted"
+        }`}
       >
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-foreground">{patientName}</p>
@@ -125,19 +137,16 @@ export function QueueRow({
         </span>
       </button>
 
-      {expanded && (
-        <motion.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-          className="flex flex-col gap-3 border-t border-border bg-surface-muted p-3"
-        >
-          <div className="flex h-[26rem] flex-col overflow-hidden rounded-photon border border-border bg-surface-muted">
-            <ChatPanel items={items} onResolve={resolveConfirm} onUndo={undoDraftNote} className="min-h-0" />
-          </div>
-          <DebugTracePanel items={toolItems} />
-        </motion.div>
-      )}
-    </div>
+      {detailTarget &&
+        createPortal(
+          <>
+            <div className="flex h-[24rem] flex-col overflow-hidden rounded-photon border border-border bg-surface-muted">
+              <ChatPanel items={items} onResolve={resolveConfirm} onUndo={undoDraftNote} className="min-h-0" />
+            </div>
+            <DebugTracePanel items={toolItems} />
+          </>,
+          detailTarget
+        )}
+    </>
   );
 }

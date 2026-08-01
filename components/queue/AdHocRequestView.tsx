@@ -215,7 +215,9 @@ export function AdHocRequestView({
         </form>
       </div>
 
-      <DebugTracePanel items={toolItems} />
+      <div className="w-full max-w-xs">
+        <DebugTracePanel items={toolItems} />
+      </div>
     </div>
   );
 }

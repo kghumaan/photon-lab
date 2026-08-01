@@ -1,36 +1,3 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Photon Agent: Refill Triage
 
-## Getting Started
-
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This is a demo of an AI-assisted refill-triage agent built on top of the [Photon Health](https://www.photon.health) Clinical API: a clinician picks one of a handful of seeded test patients plus a medication to request a refill for, and the agent runs it through a live sequence of checks against Photon's sandbox (patient lookup, medication catalog match, medication history, allergy check, drug/allergy interaction screen, and refill-eligibility) before gating on a one-click Confirm/Decline from the clinician; nothing is ever auto-sent. On confirm, the app attempts a real Photon `createPrescription` write and, since this app authenticates with an M2M (machine-to-machine) sandbox token that Photon only grants read/screen scopes to (not `write:prescription`, which requires a real provider login), that write is expected to fail and falls back to a clearly-labeled simulated send rather than claiming a fake success. To run it: copy `.env.local.example` to `.env.local` and fill in `PHOTON_CLIENT_ID` / `PHOTON_CLIENT_SECRET` / `PHOTON_ORG_ID` from your own Photon sandbox (Neutron) org's dashboard at [app.neutron.health](https://app.neutron.health) (Settings → API Keys), run `npm install`, seed the sandbox with test patients via `npm run seed:sandbox`, then start the app with `npm run dev` and open [http://localhost:3000](http://localhost:3000).

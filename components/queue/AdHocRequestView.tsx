@@ -6,6 +6,8 @@ import { Pill, User } from "lucide-react";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { DebugTracePanel } from "@/components/chat/DebugTracePanel";
 import { useTriageSession } from "@/components/chat/useTriageSession";
+import { ClinicianViewBadge } from "./ClinicianViewBadge";
+import { ExplainerPanel } from "./ExplainerPanel";
 import type { ChatItem, PatientOption } from "@/lib/chat/types";
 
 export const DEMO_MEDICATION_OPTIONS = [
@@ -21,7 +23,7 @@ export const DEMO_MEDICATION_OPTIONS = [
 /**
  * The original single-request flow: pick a patient/medication, submit, watch
  * one request triage live. Kept as a secondary mode (reachable via "New
- * ad-hoc request" from the queue view) rather than replaced — the queue is a
+ * ad-hoc request" from the queue view) rather than replaced - the queue is a
  * better default demo of "your queue triages itself", but a clinician still
  * needs a way to triage a one-off request that didn't arrive through
  * whatever inbound channel feeds the queue.
@@ -46,7 +48,7 @@ export function AdHocRequestView({
   // Derived, not effect-driven: patientId starts empty (the shared fetch in
   // app/page.tsx hasn't resolved yet), and a native <select> visually shows
   // its first <option> regardless of whether the controlled value matches
-  // anything — so without falling back to the first loaded patient here,
+  // anything - so without falling back to the first loaded patient here,
   // the picker LOOKS like a patient is selected while selectedPatient is
   // really undefined and the submit button stays disabled until the user
   // manually reselects. Computed during render rather than via
@@ -87,20 +89,43 @@ export function AdHocRequestView({
   }
 
   return (
-    <div className="relative flex w-full max-w-4xl flex-col items-stretch gap-4 lg:flex-row lg:items-start">
-      <div className="flex h-[min(46rem,100vh-4rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-surface-muted shadow-sm">
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-5 py-3.5">
+    // Below lg, the explainer stacks above the chat box in normal flow (both
+    // full width) - there's no room for a side-by-side layout on a phone
+    // screen, and stacking beats hiding it outright. At lg+, the explainer
+    // switches to absolute positioning off the chat box's left edge instead
+    // of sharing space in the flow, so the chat box's own width (and
+    // therefore the page's centering of it) depends only on itself.
+    // Otherwise sharing flex space would nudge the chat off-center, the same
+    // class of bug the queue view's centering fix addressed.
+    <div className="relative flex w-full max-w-2xl flex-col gap-4 lg:block">
+      <div className="w-full lg:absolute lg:right-full lg:top-0 lg:mr-4 lg:w-[20rem]">
+        <ExplainerPanel
+          title="What is this?"
+          who="The same clinician using the refill queue, now handling one request that didn't come through it - e.g. a phone call."
+          what="Picking a patient and medication, then watching the assistant check it live against Photon's records, step by step, before you confirm or decline."
+          trace={<DebugTracePanel items={toolItems} />}
+        />
+      </div>
+
+      <div className="flex h-[75vh] w-full flex-col overflow-hidden rounded-2xl border border-border bg-surface-muted shadow-sm lg:h-[min(46rem,100vh-4rem)]">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-5 py-3.5">
           <div className="min-w-0">
             {isRunning || items.length > 0 ? (
               <>
-                <p className="truncate text-sm font-semibold text-navy">
-                  Triaging &middot; {selectedPatient?.name ?? "—"}
-                </p>
+                <div className="flex items-center gap-2">
+                  <p className="truncate text-sm font-semibold text-navy">
+                    Triaging &middot; {selectedPatient?.name ?? "-"}
+                  </p>
+                  <ClinicianViewBadge label="Clinician workspace" />
+                </div>
                 <p className="truncate text-xs text-foreground/45">{medicationName}</p>
               </>
             ) : (
               <>
-                <p className="text-sm font-semibold text-navy">Photon Agent</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-semibold text-navy">Refill Assistant</p>
+                  <ClinicianViewBadge label="Clinician workspace" />
+                </div>
                 <p className="text-xs text-foreground/45">
                   Psychiatry refill triage &middot; live against Photon&apos;s sandbox
                 </p>
@@ -112,7 +137,7 @@ export function AdHocRequestView({
               <button
                 type="button"
                 onClick={reset}
-                className="rounded-photon border border-border px-3 py-1.5 text-xs font-medium text-foreground/60 transition-colors hover:bg-surface-muted"
+                className="cursor-pointer rounded-photon border border-border px-3 py-1.5 text-xs font-medium text-foreground/60 transition-colors hover:bg-surface-muted"
               >
                 New session
               </button>
@@ -120,7 +145,7 @@ export function AdHocRequestView({
             <button
               type="button"
               onClick={onBackToQueue}
-              className="rounded-photon border border-border px-3 py-1.5 text-xs font-medium text-foreground/60 transition-colors hover:bg-surface-muted"
+              className="cursor-pointer rounded-photon bg-cyan px-5 py-2.5 text-sm font-semibold text-navy shadow-sm transition-transform hover:brightness-95 active:scale-[0.97]"
             >
               Back to queue
             </button>
@@ -140,9 +165,11 @@ export function AdHocRequestView({
                 value={effectivePatientId}
                 onChange={(e) => handlePatientChange(e.target.value)}
                 disabled={loadingPatients || patients.length === 0}
-                className="rounded-full border border-border bg-surface-muted py-1 pl-7 pr-3 text-xs font-medium text-foreground/75 disabled:opacity-50"
+                className="cursor-pointer rounded-full border border-border bg-surface-muted py-1 pl-7 pr-3 text-xs font-medium text-foreground/75 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {patients.length === 0 && <option value="">No patients found</option>}
+                {patients.length === 0 && (
+                  <option value="">{loadingPatients ? "Loading patients…" : "No patients found"}</option>
+                )}
                 {patients.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -159,7 +186,7 @@ export function AdHocRequestView({
               <select
                 value={medicationName}
                 onChange={(e) => setMedicationName(e.target.value)}
-                className="rounded-full border border-border bg-surface-muted py-1 pl-7 pr-3 text-xs font-medium text-foreground/75"
+                className="cursor-pointer rounded-full border border-border bg-surface-muted py-1 pl-7 pr-3 text-xs font-medium text-foreground/75"
               >
                 {medicationOptions.map((m) => (
                   <option key={m} value={m}>
@@ -175,14 +202,14 @@ export function AdHocRequestView({
               type="text"
               value={requestNote}
               onChange={(e) => setRequestNote(e.target.value)}
-              placeholder="Add a note (optional) — e.g. patient says it fell in the sink"
+              placeholder="Add a note (optional) - e.g. patient says it fell in the sink"
               className="flex-1 bg-transparent px-2 py-1.5 text-sm text-foreground placeholder:text-foreground/35 focus:outline-none"
             />
             <button
               type="submit"
               disabled={isRunning || !selectedPatient}
               aria-label="Request refill"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cyan text-navy transition-transform active:scale-[0.93] disabled:opacity-40"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-cyan text-navy transition-transform active:scale-[0.93] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isRunning ? (
                 <span className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-navy/30 border-t-navy" />
@@ -213,10 +240,6 @@ export function AdHocRequestView({
             </p>
           )}
         </form>
-      </div>
-
-      <div className="w-full max-w-xs">
-        <DebugTracePanel items={toolItems} />
       </div>
     </div>
   );

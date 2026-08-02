@@ -10,10 +10,10 @@ import { PatientPreviewCard } from "./PatientPreviewCard";
 
 /**
  * Purely presentational. Renders the full item list, including "tool" items
- * — but tool items get the short, plain-language FriendlyStepLine treatment
+ * - but tool items get the short, plain-language FriendlyStepLine treatment
  * (icon + short label, no summary/api/status-code), accumulating like a
  * checklist, not the raw technical trace. That verbose version lives in its
- * own DebugTracePanel off to the side (same items, rendered differently) —
+ * own DebugTracePanel off to the side (same items, rendered differently) -
  * this is the clinician-facing counterpart, not a filtered-down copy.
  * Consecutive tool items are grouped tightly (a running receipt) the same
  * way the debug panel's are. No data fetching, no SSE handling.
@@ -36,18 +36,36 @@ export function ChatPanel({
   onResolve,
   onUndo,
   className = "",
+  hideConfirmReason = false,
 }: {
   items: ChatItem[];
   onResolve?: (id: string, action: "confirm" | "decline" | "reopen") => void;
   onUndo?: (id: string) => void;
   className?: string;
+  hideConfirmReason?: boolean;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const seenLengthRef = useRef(items.length);
 
+  // Opening a request that already finished triaging (the common case from
+  // the queue) should read from the top, like reopening a document - not
+  // drop you at the confirm card with the reasoning already scrolled past.
+  // Runs once per mount only.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    el.scrollTop = 0;
+  }, []);
+
+  // Live streaming still auto-follows: only scroll to bottom when the item
+  // count actually grows after that initial mount, not on the mount itself
+  // (which would fight the scroll-to-top above).
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el && items.length > seenLengthRef.current) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
+    seenLengthRef.current = items.length;
   }, [items.length]);
 
   const groups = groupItems(items);
@@ -64,7 +82,7 @@ export function ChatPanel({
         ) : (
           <AnimatePresence initial={false}>
             {groups.map((group) => {
-              // Key off the first item's id only — groups grow in place as
+              // Key off the first item's id only - groups grow in place as
               // new tool events arrive, and keying on every id in the group
               // would change the key (and force a remount/re-animate-burst)
               // every time a sibling was appended.
@@ -97,7 +115,11 @@ export function ChatPanel({
                   {item.kind === "message" ? (
                     <MessageBubble item={item} />
                   ) : item.kind === "confirm" ? (
-                    <ConfirmCard item={item} onResolve={onResolve ?? (() => {})} />
+                    <ConfirmCard
+                      item={item}
+                      onResolve={onResolve ?? (() => {})}
+                      hideReason={hideConfirmReason}
+                    />
                   ) : item.kind === "patient_preview" ? (
                     <PatientPreviewCard item={item} />
                   ) : null}

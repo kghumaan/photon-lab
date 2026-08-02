@@ -20,11 +20,11 @@ import type { AgentStreamEvent } from "@/lib/chat/types";
 import { createDraftNote, createPendingAction, linkDraftNoteToAction } from "./state";
 import { checkKnownInteractions } from "./local-interaction-check";
 
-/** Which real Photon GraphQL endpoint + operation each step hits — hardcoded
+/** Which real Photon GraphQL endpoint + operation each step hits - hardcoded
  * per step rather than derived, since each step calls exactly one known
  * lib/photon/api.ts function (see that file's photonRequest("api"|"clinical", ...)
- * calls). GraphQL has one endpoint per domain, not a path per operation —
- * the operation name travels in the POST body, not the URL — so this shows
+ * calls). GraphQL has one endpoint per domain, not a path per operation -
+ * the operation name travels in the POST body, not the URL - so this shows
  * the real host plus the operation name, not an invented REST-style path.
  * Shown in the debug trace so "which API, which status code" is never a
  * guess. */
@@ -39,7 +39,7 @@ const STEP_API = {
 /** Real HTTP-ish status for the debug trace: the actual code Photon's error
  * response carried, when the failure was a GraphQL-level one (see
  * PhotonGraphQLError.statusCode); undefined if the failure never got that
- * far (e.g. a network error) — the UI falls back to a plain "ERR" then. */
+ * far (e.g. a network error) - the UI falls back to a plain "ERR" then. */
 function errorStatusCode(error: unknown): number | undefined {
   return error instanceof PhotonGraphQLError ? error.statusCode : undefined;
 }
@@ -49,14 +49,14 @@ function errorStatusCode(error: unknown): number | undefined {
  * patient id and a refill request, run every safety check the gating logic
  * (see runTriage below) needs, streaming a ChatItem-shaped AgentStreamEvent
  * for each check as it completes, then end on either an early bail-out
- * (patient not found) or a `confirmation_required` event — this app NEVER
+ * (patient not found) or a `confirmation_required` event - this app NEVER
  * auto-sends a prescription; see the Gating logic section below.
  */
 
 export interface TriageRequest {
   patientId: string;
   /** MVP-level context: a medication name is treated as sufficient signal
-   *  for the refill request itself — no structured incoming-message parser.
+   *  for the refill request itself - no structured incoming-message parser.
    *  Free-text strength info (e.g. "Lisinopril 20mg") is opportunistically
    *  parsed out for the dose-change check below, but nothing here assumes a
    *  richer message format exists. */
@@ -69,7 +69,7 @@ export interface TriageRequest {
 export interface TriageOutcome {
   actionId: string;
   riskLevel: "routine" | "review";
-  /** Present only on the routine path — see the Gating logic section. */
+  /** Present only on the routine path - see the Gating logic section. */
   draftNoteId?: string;
 }
 
@@ -79,7 +79,7 @@ export interface TriageOutcome {
 // APPROXIMATION, flagged honestly: Photon's catalog/history are matched
 // against free-text medication names by substring/first-token comparison,
 // not by RxCUI/NDC. This is a would-need-real-clinical-data-source-in-
-// production gap — a real deployment should resolve the incoming refill
+// production gap - a real deployment should resolve the incoming refill
 // request to a specific RxCUI/NDC (or a specific existing Prescription id)
 // up front, rather than fuzzy-matching a name. Substring matching is the
 // deliberately-safe failure mode here: it can miss a real match (routing to
@@ -149,7 +149,7 @@ type DoseAssessment =
  * strength/unit model to compare against (e.g. mismatched but equivalent
  * units, or a med named without an embedded strength at all). A production
  * system needs a real structured dose field on the incoming request and a
- * proper unit-normalized comparison — this is exactly the kind of gap worth
+ * proper unit-normalized comparison - this is exactly the kind of gap worth
  * a product conversation. Fails closed: any case this can't confidently
  * clear is treated as "unknown", which routes to clinician review the same
  * as a confirmed change (see runTriage's gating).
@@ -172,7 +172,7 @@ function assessDoseChange(requestedName: string, onFileMedication: PhotonMedicat
   if (requested.unit !== onFile.unit || requested.value !== onFile.value) {
     return {
       status: "change_detected",
-      reason: `Requested "${requested.value}${requested.unit}" differs from the ${onFile.value}${onFile.unit} on file — this looks like a dose change, not a plain refill.`,
+      reason: `Requested "${requested.value}${requested.unit}" differs from the ${onFile.value}${onFile.unit} on file - this looks like a dose change, not a plain refill.`,
     };
   }
   return { status: "no_change", reason: `Requested dose matches the ${onFile.value}${onFile.unit} on file.` };
@@ -224,7 +224,7 @@ export async function runTriage(
       onEvent({
         type: "message_delta",
         id: `${runId}:fatal`,
-        textDelta: `I couldn't find a patient record for id "${patientId}" — nothing was queued. Double-check the id and try again.`,
+        textDelta: `I couldn't find a patient record for id "${patientId}" - nothing was queued. Double-check the id and try again.`,
       });
       onEvent({ type: "done" });
       return null;
@@ -252,7 +252,7 @@ export async function runTriage(
     onEvent({
       type: "message_delta",
       id: `${runId}:fatal`,
-      textDelta: "I couldn't reach Photon to look up this patient — nothing was queued. Please try again shortly.",
+      textDelta: "I couldn't reach Photon to look up this patient - nothing was queued. Please try again shortly.",
     });
     onEvent({ type: "done" });
     return null;
@@ -272,7 +272,7 @@ export async function runTriage(
       status: "ok",
       summary: catalogMatch
         ? `${catalogMatch.name}${catalogMatch.controlled ? " (controlled)" : ""}`
-        : "No catalog match — treating as unverified",
+        : "No catalog match - treating as unverified",
       api: STEP_API.catalog,
       statusCode: 200,
     });
@@ -287,7 +287,7 @@ export async function runTriage(
       statusCode: errorStatusCode(error),
     });
     // Non-fatal: evaluateControlledSubstance's name-fallback / default-to-
-    // controlled path (see lib/photon/eligibility.ts) picks up the slack —
+    // controlled path (see lib/photon/eligibility.ts) picks up the slack -
     // fails closed rather than stopping the whole triage.
   }
 
@@ -327,7 +327,7 @@ export async function runTriage(
     });
     // Non-fatal: no history match means the eligibility check below sees
     // null refillsRemaining/daysSupply/lastFillDate and fails closed to
-    // "needs_review" on its own — see lib/photon/eligibility.ts.
+    // "needs_review" on its own - see lib/photon/eligibility.ts.
   }
 
   // --- Step 4: allergies ------------------------------------------------------
@@ -335,7 +335,7 @@ export async function runTriage(
   onEvent({ type: "tool_call", id: allergyStepId, label: "Check allergy history", status: "running" });
   let allergies: PatientAllergy[] = [];
   // NOT fail-open: if this fetch fails, `allergies` stays empty, which on
-  // its own would read identically to "no known allergies" — a genuinely
+  // its own would read identically to "no known allergies" - a genuinely
   // dangerous false negative for a safety gate. allergiesCheckFailed keeps
   // that distinction alive so a fetch failure forces review the same as a
   // confirmed conflict would (folded into the gating logic below), instead
@@ -426,16 +426,16 @@ export async function runTriage(
       id: screenStepId,
       label: "Run interaction & allergy screen",
       status: "ok",
-      summary: "Skipped — medication could not be resolved to a Photon treatment id",
+      summary: "Skipped - medication could not be resolved to a Photon treatment id",
     });
   }
 
   // --- Step 5b: local fallback, only when the real screen didn't run ---------
   // See lib/agent/local-interaction-check.ts's doc comment for why this
   // exists: Photon's clinical-domain screen is currently rejecting this
-  // app's credentials on every call (a real, live 401 — see NOTES.md), and
+  // app's credentials on every call (a real, live 401 - see NOTES.md), and
   // without a fallback, that alone forces every request to review. This
-  // never claims to BE Photon's screen — it's a separate, clearly-labeled
+  // never claims to BE Photon's screen - it's a separate, clearly-labeled
   // step in both this trace and the debug panel, checking a small table of
   // well-known high-severity combinations against the patient's other
   // active medications on file.
@@ -465,7 +465,7 @@ export async function runTriage(
       status: localResult.flagged ? "failed" : "ok",
       summary: localResult.flagged
         ? `Flagged: ${localResult.description}`
-        : `Checked against ${otherActiveMedNames.length} other active medication(s) on file — no known-interaction match. This is a small hardcoded table, not a real clinical interaction database — see lib/agent/local-interaction-check.ts.`,
+        : `Checked against ${otherActiveMedNames.length} other active medication(s) on file - no known-interaction match. This is a small hardcoded table, not a real clinical interaction database - see lib/agent/local-interaction-check.ts.`,
     });
   }
 
@@ -494,22 +494,22 @@ export async function runTriage(
   });
 
   // ---------------------------------------------------------------------------
-  // Gating logic — the safety-critical part.
+  // Gating logic - the safety-critical part.
   //
   // Routes to clinician review (riskLevel: "review") when ANY of:
   //   - the medication is a controlled substance
   //   - an allergy conflict is flagged (Photon's screen, or the local
   //     name-substring fallback when the screen couldn't run)
   //   - a known-interaction conflict is flagged by the LOCAL fallback check
-  //     (only ever runs when Photon's real screen didn't — see Step 5b)
+  //     (only ever runs when Photon's real screen didn't - see Step 5b)
   //   - the requested refill implies a dose change from history
   //   - eligibility is ambiguous/low-confidence: this covers BOTH
   //     evaluateRefillEligibility's own "needs_review" status (missing/
-  //     unparseable data — see lib/photon/eligibility.ts, which already
+  //     unparseable data - see lib/photon/eligibility.ts, which already
   //     fails closed) AND "not_eligible" (confidently too early / no
-  //     refills left — still not something to wave through) AND the
+  //     refills left - still not something to wave through) AND the
   //     interaction screen failing to run AND the local fallback ALSO not
-  //     running — in practice the fallback always runs when the real
+  //     running - in practice the fallback always runs when the real
   //     screen doesn't, so this specific branch is a belt-and-suspenders
   //     case, not the common path it used to be.
   //
@@ -517,7 +517,7 @@ export async function runTriage(
   // controlled-substance + eligibility-status; this only needs to OR in the
   // checks it doesn't know about.
   //
-  // Everything else still gets a confirm card (riskLevel: "routine") — this
+  // Everything else still gets a confirm card (riskLevel: "routine") - this
   // agent NEVER auto-sends a prescription. Confirm is the only path to an
   // actual (or simulated) Photon write; see app/api/agent/confirm/route.ts.
   // ---------------------------------------------------------------------------
@@ -530,7 +530,7 @@ export async function runTriage(
   const doseChangeFlag = doseAssessment.status !== "no_change";
 
   // Only true if NEITHER the real screen NOR the local fallback produced a
-  // result — with the fallback in place (Step 5b), this is now the rare
+  // result - with the fallback in place (Step 5b), this is now the rare
   // case, not the default one it used to be.
   const screenInconclusive = !screenRan && !localInteractionRan;
   const localInteractionConflict = Boolean(localInteractionFlag);
@@ -550,7 +550,7 @@ export async function runTriage(
     reasonParts.push(
       screenAllergyAlert
         ? `Photon's interaction screen flagged: ${screenAllergyAlert.description}`
-        : `Possible allergy conflict: patient has a documented allergy to "${localAllergyMatch!.allergen.name}", which overlaps with this medication by name (an approximate check, not a verified cross-reactivity lookup — see lib/agent/triage.ts).`
+        : `Possible allergy conflict: documented allergy to "${localAllergyMatch!.allergen.name}" overlaps this medication by name (approximate check, see trace).`
     );
   }
   if (localInteractionFlag) {
@@ -560,23 +560,19 @@ export async function runTriage(
     // was unavailable, our own fallback found nothing, said so explicitly
     // rather than silently reading as "fully screened."
     reasonParts.push(
-      "Photon's real interaction/allergy screen was unavailable (see the technical trace), so a local fallback check against a small set of known high-risk drug combinations ran instead and found no conflict. This is not a substitute for Photon's full clinical screen."
+      "Photon's screen was unavailable (401 - see trace); a local fallback found no conflict, but isn't a full substitute."
     );
   }
   if (doseChangeFlag) reasonParts.push(doseAssessment.reason);
   if (allergiesCheckFailed) {
-    reasonParts.push("The allergy list could not be fetched — treating that as unknown rather than assuming none are on file.");
+    reasonParts.push("Allergy list couldn't be fetched - treated as unknown, not assumed clear.");
   }
   if (triageResult.eligibility.status !== "eligible") reasonParts.push(triageResult.eligibility.reason);
   if (screenInconclusive) {
-    reasonParts.push(
-      "Neither Photon's real screen nor the local fallback could produce a result for this request."
-    );
+    reasonParts.push("Neither Photon's screen nor the local fallback could run for this request.");
   }
   if (reasonParts.length === 0) {
-    reasonParts.push(
-      "Routine refill: controlled-substance check clear, no allergy or interaction flags, dose matches history, and eligibility criteria are met. Still requires a one-click confirmation before anything is sent — this agent never sends a prescription autonomously."
-    );
+    reasonParts.push("Routine: all checks clear. Still needs your one-click confirmation before anything sends.");
   }
   const reason = reasonParts.join(" ");
 
@@ -612,18 +608,18 @@ export async function runTriage(
           : "Clear (Photon)"
         : localInteractionRan
           ? localInteractionFlag
-            ? "Conflict flagged (local fallback — Photon's screen was unavailable)"
-            : "Clear (local fallback — Photon's screen was unavailable)"
+            ? "Conflict flagged (local fallback - Photon's screen was unavailable)"
+            : "Clear (local fallback - Photon's screen was unavailable)"
           : "Not run",
     },
   ];
   if (request.requestNote) fields.push({ label: "Patient's note", value: request.requestNote });
 
   // --- Routine-only: queue a local, undoable draft note before the confirm
-  // card — this is the "lightweight, one click" feel the routine path gets;
+  // card - this is the "lightweight, one click" feel the routine path gets;
   // review-risk cases get no such head start, deliberately, so the
   // clinician's first interaction is reading the reason, not clicking
-  // through it. This note is PURELY local (see lib/agent/state.ts) — it is
+  // through it. This note is PURELY local (see lib/agent/state.ts) - it is
   // never written to Photon and carries zero clinical effect on its own.
   let draftNoteId: string | undefined;
   if (riskLevel === "routine") {
@@ -634,7 +630,7 @@ export async function runTriage(
       id: note.id,
       label: "Queue refill draft note",
       status: "ok",
-      summary: "Saved locally, pending your confirmation — not sent to Photon.",
+      summary: "Saved locally, pending your confirmation - not sent to Photon.",
       undoable: true,
     });
   }

@@ -11,7 +11,7 @@ export const runtime = "nodejs";
  *
  * Runs the refill-triage agent loop (lib/agent/triage.ts) and streams
  * AgentStreamEvent objects as SSE (`data: {...}\n\n`), one per check as it
- * completes, ending on either an early bail-out (patient not found — the
+ * completes, ending on either an early bail-out (patient not found - the
  * loop itself sends `done`) or a `confirmation_required` event. Uses Next's
  * Route Handler streaming (a plain Web ReadableStream) rather than a
  * streaming helper library, per this app's dependency footprint.
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       } catch (error) {
         // The loop is written to catch and gracefully degrade every step
         // it knows about (see lib/agent/triage.ts) and always end with a
-        // `done` event itself — reaching here means something genuinely
+        // `done` event itself - reaching here means something genuinely
         // unexpected escaped it. AgentStreamEvent has no dedicated error
         // variant (see lib/chat/types.ts), so this surfaces as a failed
         // tool line, which the UI already knows how to render in red,

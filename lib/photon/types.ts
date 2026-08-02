@@ -9,7 +9,7 @@
  * few that are still genuinely uncertain (e.g. filter input shapes we did
  * not fully explore, or docs-only fields that introspection didn't surface
  * on the type we expected). Everything else here matches the live schema at
- * build time — Photon can of course change its schema later, so this is a
+ * build time - Photon can of course change its schema later, so this is a
  * snapshot, not a guarantee.
  */
 
@@ -25,7 +25,7 @@ export type AWSDateTime = string;
 export type SexType = "MALE" | "FEMALE" | "UNKNOWN";
 
 /** DEA controlled-substance schedule. Confirmed live on Medication.schedule
- *  (see PhotonMedication below) — this is no longer the unverified
+ *  (see PhotonMedication below) - this is no longer the unverified
  *  reference-site guess the research flagged; it's the real enum name
  *  (`ScheduleType`) and values from introspection. */
 export type ControlledSubstanceSchedule = "I" | "II" | "III" | "IV" | "V";
@@ -74,7 +74,7 @@ export interface PhotonAddress {
   city: string;
 }
 
-/** Confirmed live on AddressInput — matches the research doc exactly. */
+/** Confirmed live on AddressInput - matches the research doc exactly. */
 export interface AddressInput {
   name?: NameInput;
   street1: string;
@@ -105,11 +105,11 @@ export interface AllergenInput {
 }
 
 /** An allergy attached to a patient record. NOTE: the research doc claimed
- *  there was no query to read a patient's allergy list back — that turned
+ *  there was no query to read a patient's allergy list back - that turned
  *  out to be wrong; `Patient.allergies: [PatientAllergy]` is real and
  *  readable (confirmed via introspection). `Patient.allergyStatus` is also
  *  readable, as a free-text/enum-ish String rather than the
- *  NOT_DOCUMENTED/NO_KNOWN_ALLERGIES/ALLERGIES_SET enum the docs described —
+ *  NOT_DOCUMENTED/NO_KNOWN_ALLERGIES/ALLERGIES_SET enum the docs described -
  *  TODO: confirm the actual allowed values Photon writes into this string
  *  (introspection shows `String`, not an enum, so it may just echo whatever
  *  was passed to allergyStatus on create/update). */
@@ -161,10 +161,10 @@ export interface PhotonMedication {
 }
 
 /** Confirmed live: `medicationHistory: [MedHistoryInput]` on
- *  createPatient/updatePatient uses `medicationId` (not `treatmentId`) —
+ *  createPatient/updatePatient uses `medicationId` (not `treatmentId`) -
  *  this resolves the research doc's naming-conflict flag for *this*
  *  argument specifically (createPrescription's argument is a separate,
- *  differently-named field — see CreatePrescriptionInput below). */
+ *  differently-named field - see CreatePrescriptionInput below). */
 export interface MedHistoryInput {
   medicationId?: string;
   medicalEquipmentId?: string;
@@ -176,8 +176,8 @@ export interface MedHistoryInput {
 /** One entry in Patient.medicationHistory. Only `medication`/`comment`/
  *  `active` are populated for history synced in via MedHistoryInput; when a
  *  history entry originated from an actual Photon-issued prescription,
- *  `prescription` is populated too (fills/daysSupply/refills live there —
- *  see Prescription below — not on this wrapper). */
+ *  `prescription` is populated too (fills/daysSupply/refills live there -
+ *  see Prescription below - not on this wrapper). */
 export interface PatientMedication {
   prescription?: Prescription | null;
   medication?: PhotonMedication | null;
@@ -202,7 +202,7 @@ export interface Patient {
   phone?: string | null;
   allergies?: PatientAllergy[] | null;
   /** Free-text field on the live schema (String, not the enum the docs
-   *  described) — see the TODO on PatientAllergy above. */
+   *  described) - see the TODO on PatientAllergy above. */
   allergyStatus?: string | null;
   medicationHistory?: PatientMedication[] | null;
   address?: PhotonAddress | null;
@@ -219,7 +219,7 @@ export interface CreatePatientInput {
   sex: SexType;
   gender?: string;
   email?: string;
-  /** AWSPhone scalar — Photon's docs don't publish the exact validation
+  /** AWSPhone scalar - Photon's docs don't publish the exact validation
    *  regex; send E.164 (e.g. "+15555550123") to be safe. */
   phone: string;
   allergies?: AllergenInput[];
@@ -281,7 +281,7 @@ export interface Order {
  * This RESOLVES the research doc's medicationId-vs-treatmentId naming
  * conflict: the real argument is **`treatmentId`**. Note the live schema
  * marks `treatmentId` as nullable (an alternative is `templateId`, for
- * prescribing off a saved template) — our wrapper still requires it since
+ * prescribing off a saved template) - our wrapper still requires it since
  * the template path isn't implemented here.
  */
 export interface CreatePrescriptionInput {
@@ -298,7 +298,7 @@ export interface CreatePrescriptionInput {
   instructions: string;
   notes?: string;
   externalId?: string;
-  /** Diagnosis IDs, per the live schema (`diagnoses: [ID]`) — not inline
+  /** Diagnosis IDs, per the live schema (`diagnoses: [ID]`) - not inline
    *  Diagnosis objects. TODO: docs never explained where a diagnosis ID
    *  comes from (no `diagnoses` query was found); leave empty unless/until
    *  that's confirmed. */
@@ -361,7 +361,7 @@ export interface PrescriptionScreenResult {
 /** M2M tokens in this app's configuration are confirmed (via a live token
  *  exchange during this build) to be granted read:patient, write:patient,
  *  read:prescription, read:order, write:order, write:invite, read:invite,
- *  read:organization — and NOT write:prescription. Any createPrescription
+ *  read:organization - and NOT write:prescription. Any createPrescription
  *  call is therefore expected to fail permission checks until this app
  *  authenticates as a provider user instead of the M2M client. Calling code
  *  should catch this specifically (see lib/photon/client.ts's

@@ -18,7 +18,7 @@ interface SendResult {
   prescriptionId?: string;
   state?: string;
   /** Surfaced to the debug trace so the "send" step shows real technical
-   *  detail the same way the triage steps do — see STEP_API in
+   *  detail the same way the triage steps do - see STEP_API in
    *  lib/agent/triage.ts for the pattern this mirrors. */
   statusCode?: number;
 }
@@ -28,29 +28,29 @@ interface SendResult {
  * Body: { actionId: string, resolution: "confirm" | "decline" }
  *
  * Resolves a pending refill action created by lib/agent/triage.ts. This
- * route (unlike triage's) returns a single JSON response, not SSE — there is
+ * route (unlike triage's) returns a single JSON response, not SSE - there is
  * no further multi-step agent turn to stream here, just one outcome.
  *
  * On decline: marks the action declined and returns. No Photon call is ever
  * made for a decline.
  *
  * On reopen: undoes a decline, bringing the exact original confirm card back
- * (see PendingRefillAction.label/fields in lib/agent/state.ts — stored
+ * (see PendingRefillAction.label/fields in lib/agent/state.ts - stored
  * verbatim at creation, not recomputed here). Only ever valid from
- * "declined" — see reopenPendingAction's doc comment for why "confirmed"
+ * "declined" - see reopenPendingAction's doc comment for why "confirmed"
  * can never be reopened.
  *
- * On confirm: ATTEMPTS the real Photon createPrescription mutation first —
+ * On confirm: ATTEMPTS the real Photon createPrescription mutation first -
  * worth trying since it demonstrates the real integration path end to end.
  * This app only holds an M2M (client-credentials) token, and Photon's
  * granted scopes for that token are confirmed (see lib/photon/client.ts,
- * lib/photon/api.ts) to exclude write:prescription — only a provider-
+ * lib/photon/api.ts) to exclude write:prescription - only a provider-
  * authenticated user token can create prescriptions. That expected
  * permission failure is caught and reported as a clearly-labeled simulated
  * send (`{ sent: false, simulated: true, reason: ... }`) rather than a
  * silent success or a crash. Any OTHER kind of failure (network, malformed
  * request, a genuine bug) is a real error and is NOT swallowed the same
- * way — it comes back as a 502 with the action left "pending" so it can be
+ * way - it comes back as a 502 with the action left "pending" so it can be
  * retried, instead of being permanently marked resolved on a transient
  * failure.
  */
@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
   // resolution === "confirm"
   if (!action.treatmentId) {
     // We never resolved a Photon catalog id for this medication (see
-    // lib/agent/triage.ts) — there's nothing to actually write. Surfacing
+    // lib/agent/triage.ts) - there's nothing to actually write. Surfacing
     // this as a simulated-style response rather than calling
     // createPrescription with a fabricated id.
     resolvePendingAction(actionId, "confirmed");
@@ -157,7 +157,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     if (error instanceof PhotonPermissionDeniedError) {
-      // EXPECTED outcome with this app's M2M credentials — see the doc
+      // EXPECTED outcome with this app's M2M credentials - see the doc
       // comment above and PhotonPermissionDeniedError itself
       // (lib/photon/api.ts). This is a final, honest, non-retryable outcome
       // (a provider needs to sign in to actually send), so the action is
@@ -181,7 +181,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // A genuine failure (network, malformed request, a real bug) — do not
+    // A genuine failure (network, malformed request, a real bug) - do not
     // swallow this as if it were the expected permission gap. Leave the
     // action "pending" so the clinician can retry the confirm instead of
     // it being stuck as permanently (mis-)resolved on a transient error.

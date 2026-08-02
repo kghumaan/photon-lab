@@ -67,7 +67,7 @@ export async function getAllergies(patientId: string): Promise<PatientAllergySum
   };
 }
 
-/** Catalog lookup — resolves a free-text allergen name into id/rxcui so it
+/** Catalog lookup - resolves a free-text allergen name into id/rxcui so it
  *  can be passed as `{ allergenId }` on createPatient/updatePatient. */
 export async function lookupAllergens(name?: string): Promise<Allergen[]> {
   const data = await photonRequest<{ allergens: Allergen[] | null }>("api", LOOKUP_ALLERGENS_QUERY, { name });
@@ -83,7 +83,7 @@ export async function createPatient(input: CreatePatientInput): Promise<Patient>
 
 /** Lists organization patients, optionally filtered by name. Used by
  *  scripts/seed-sandbox.ts to avoid creating duplicate test patients on
- *  repeat runs (Photon has no dedicated "create test patient" mutation —
+ *  repeat runs (Photon has no dedicated "create test patient" mutation -
  *  createPatient against the sandbox IS the seeding mechanism). */
 export async function listPatients(filter?: { name?: string }, first = 50): Promise<Patient[]> {
   const data = await photonRequest<{ patients: Patient[] | null }>("api", LIST_PATIENTS_QUERY, {
@@ -148,7 +148,7 @@ export async function getPrescription(prescriptionId: string): Promise<Prescript
  * with this app's M2M client-credentials token, per the research finding
  * (confirmed live: the sandbox token's granted scopes are read:patient,
  * write:patient, read:prescription, read:order, write:order, write:invite,
- * read:invite, read:organization — no write:prescription). Calling code
+ * read:invite, read:organization - no write:prescription). Calling code
  * should catch this specifically and surface "prescribing requires a
  * provider to sign in", not treat it as a generic failure.
  */
@@ -165,7 +165,7 @@ export class PhotonPermissionDeniedError extends PhotonGraphQLError {
         "client-credentials token, which does not carry write:prescription scope. Only a provider-" +
         "authenticated User Access Token (a real clinician login, not this app's machine credentials) " +
         "can create prescriptions in Photon. This is expected in the current M2M sandbox setup, not a bug " +
-        "in this client — see the CreatePrescriptionInput/createPrescription docs in lib/photon/types.ts " +
+        "in this client - see the CreatePrescriptionInput/createPrescription docs in lib/photon/types.ts " +
         "and lib/photon/api.ts.",
     };
   }
@@ -177,7 +177,7 @@ export class PhotonPermissionDeniedError extends PhotonGraphQLError {
  * GOTCHA (confirmed live, not just doc-sourced): this app authenticates
  * with an OAuth2 client-credentials (M2M) token. That token's granted scope
  * list does not include write:prescription, so this call is expected to be
- * rejected in the current setup — prescribing requires a real provider to
+ * rejected in the current setup - prescribing requires a real provider to
  * be signed in via Photon's user-auth flow, which this codebase does not
  * implement (out of scope for the MVP triage agent, which should draft and
  * recommend, then hand off to a clinician to actually sign/send). This
@@ -187,7 +187,7 @@ export class PhotonPermissionDeniedError extends PhotonGraphQLError {
  *
  * On a permission-shaped failure this throws PhotonPermissionDeniedError
  * (a subclass of PhotonGraphQLError) so callers can distinguish "expected,
- * needs a provider token" from a real bug — e.g.:
+ * needs a provider token" from a real bug - e.g.:
  *
  *   try {
  *     await createPrescription(input);
@@ -195,7 +195,7 @@ export class PhotonPermissionDeniedError extends PhotonGraphQLError {
  *     if (err instanceof PhotonPermissionDeniedError) {
  *       // expected: surface "a clinician needs to sign this" in the UI
  *     } else {
- *       throw err; // a real bug — bad treatmentId, network error, etc.
+ *       throw err; // a real bug - bad treatmentId, network error, etc.
  *     }
  *   }
  */

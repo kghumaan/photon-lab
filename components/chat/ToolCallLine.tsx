@@ -8,10 +8,10 @@ type ToolItem = Extract<ChatItem, { kind: "tool" }>;
 const SPRING = { type: "spring" as const, bounce: 0, duration: 0.35 };
 
 /**
- * The raw technical trace line — debug-panel only now (see FriendlyStepLine
+ * The raw technical trace line - debug-panel only now (see FriendlyStepLine
  * for the clinician-facing, short-label counterpart in the main chat). No
  * icons here: status is legible from color/text alone, and this panel is a
- * log, not an interactive checklist. No Undo button either — that's a real
+ * log, not an interactive checklist. No Undo button either - that's a real
  * user action and belongs on the clinician-facing side, not the debug one.
  */
 export function ToolCallLine({

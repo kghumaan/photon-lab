@@ -6,17 +6,17 @@ export const runtime = "nodejs";
 
 /**
  * POST /api/agent/undo
- * Body: { id: string }  — the draft note's id (the same id used for its
+ * Body: { id: string }  - the draft note's id (the same id used for its
  * `tool_call` ChatItem, per FriendlyStepLine's `onUndo` contract).
  *
- * Reverts a queued local draft note — the routine-path refill note
+ * Reverts a queued local draft note - the routine-path refill note
  * lib/agent/triage.ts queues before its confirm card. This is the ONLY
  * thing undo ever applies to: a real (or documented-simulated) Photon
  * `createPrescription` send is a final, non-undoable outcome once a
- * clinician has confirmed it — see undoDraftNote() in lib/agent/state.ts,
+ * clinician has confirmed it - see undoDraftNote() in lib/agent/state.ts,
  * which enforces that boundary by refusing once the linked confirm action
  * has moved off "pending". There is no code path here, or anywhere else in
- * this app, that can retract an already-sent (or already-declined) refill —
+ * this app, that can retract an already-sent (or already-declined) refill -
  * intentionally, since the sandbox mutation for an actual sent prescription
  * is not something this app could undo even if it wanted to.
  */

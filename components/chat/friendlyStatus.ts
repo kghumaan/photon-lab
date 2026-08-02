@@ -3,7 +3,7 @@ import type { ChatItem } from "@/lib/chat/types";
 type ToolItem = Extract<ChatItem, { kind: "tool" }>;
 
 /**
- * Short, plain-language label per step — the clinician-facing counterpart to
+ * Short, plain-language label per step - the clinician-facing counterpart to
  * the raw technical trace (see DebugTracePanel / ToolCallLine). One constant
  * label per step regardless of running vs. ok (the icon carries that
  * distinction, see FriendlyStepLine's StepIcon); only a failure swaps the
@@ -29,7 +29,7 @@ const SHORT_STEP_LABELS: Record<string, { progress: string; failed: string }> = 
   },
   "Run interaction & allergy screen": {
     progress: "Checking drug interactions",
-    failed: "Interaction check unavailable — flagged for your review",
+    failed: "Interaction check unavailable - flagged for your review",
   },
   "Compute refill eligibility": {
     progress: "Checking refill eligibility",
@@ -39,7 +39,7 @@ const SHORT_STEP_LABELS: Record<string, { progress: string; failed: string }> = 
 
 /** Falls back to the item's own label unchanged for steps outside the fixed
  *  triage set (e.g. "Sent to pharmacy" / "Simulated send" from the confirm
- *  step) — those are already short and correctly tensed. */
+ *  step) - those are already short and correctly tensed. */
 export function shortStepLabel(item: Pick<ToolItem, "label" | "status">): string {
   const entry = SHORT_STEP_LABELS[item.label];
   if (!entry) return item.label;

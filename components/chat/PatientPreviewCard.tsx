@@ -8,11 +8,11 @@ type PatientPreviewItem = Extract<ChatItem, { kind: "patient_preview" }>;
 /**
  * What the patient would see, styled as a small phone mockup (a deliberate
  * visual echo of Photon's own product screenshots: white card, black status
- * icon, message bubble) rather than another plain chat line — this is the
+ * icon, message bubble) rather than another plain chat line - this is the
  * one place in the whole app that shows patient-side value directly instead
  * of just asserting it exists. Still explicitly labeled a preview: there's
  * no real patient-messaging channel wired up (Photon doesn't provide one),
- * so nothing here was actually sent — same "never claim something that
+ * so nothing here was actually sent - same "never claim something that
  * didn't happen" rule as the simulated-send state.
  */
 export function PatientPreviewCard({ item }: { item: PatientPreviewItem }) {

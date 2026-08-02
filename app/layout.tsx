@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Photon Agent — Refill Triage",
+  title: "Photon Agent - Refill Triage",
   description: "AI assistant that triages patient refill requests on Photon.",
 };
 

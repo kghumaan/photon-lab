@@ -1,12 +1,12 @@
 /**
  * Pure refill-eligibility and controlled-substance logic. NO API calls live
- * here — everything is a plain function over already-fetched data (see
+ * here - everything is a plain function over already-fetched data (see
  * lib/photon/api.ts for the calls that produce that data), so this module
  * can be unit tested without a network or Photon credentials.
  *
  * This is the safety-critical gate for the triage agent: it decides whether
  * a refill request can be auto-approved or must go to a clinician. Every
- * function here is written to fail closed — any missing, unparseable, or
+ * function here is written to fail closed - any missing, unparseable, or
  * unverifiable input routes to "needs review" rather than silently
  * approving.
  */
@@ -121,7 +121,7 @@ export function evaluateRefillEligibility(input: RefillEligibilityInput): Refill
     refillsRemaining: input.refillsRemaining,
     reason: `Only ${percentLabel} of the ${input.daysSupply}-day supply has elapsed (below the ${
       REFILL_ELIGIBLE_ELAPSED_THRESHOLD * 100
-    }% threshold) — likely too early to refill.`,
+    }% threshold) - likely too early to refill.`,
   };
 }
 
@@ -153,7 +153,7 @@ export interface ControlledSubstanceResult {
  * doesn't give us `controlled`/`schedule` for a medication (e.g. a
  * medication referenced only by free-text name, not yet matched to a
  * Photon treatment id). Photon's `Medication.controlled`/`Medication.schedule`
- * fields (confirmed live via introspection — see PhotonMedication in
+ * fields (confirmed live via introspection - see PhotonMedication in
  * ./types.ts) should always be preferred when available; this table exists
  * purely so the safety gate has *something* to check against when they
  * aren't.
@@ -216,7 +216,7 @@ const KNOWN_CONTROLLED_SUBSTANCE_TERMS: ReadonlyArray<{
  * Conservative controlled-substance check. Preference order:
  *   1. Photon's own `controlled`/`schedule` catalog fields, when present.
  *   2. The hardcoded name-fallback table above, when only a name is given.
- *   3. Otherwise: DEFAULT TO CONTROLLED. This is a safety-critical gate —
+ *   3. Otherwise: DEFAULT TO CONTROLLED. This is a safety-critical gate -
  *      an unrecognized or unverifiable medication must never silently
  *      auto-approve; it should route to clinician review, the same as a
  *      confirmed controlled substance would.
@@ -253,7 +253,7 @@ export function evaluateControlledSubstance(input: ControlledSubstanceCheckInput
     schedule: null,
     source: "unknown-defaults-to-controlled",
     reason: name
-      ? `Could not confirm controlled-substance status for "${name}" from Photon's catalog or the fallback list. Defaulting to "controlled" (needs clinician review) per the conservative safety policy — never auto-approve an unverified medication.`
+      ? `Could not confirm controlled-substance status for "${name}" from Photon's catalog or the fallback list. Defaulting to "controlled" (needs clinician review) per the conservative safety policy - never auto-approve an unverified medication.`
       : 'No medication catalog data or name was available to check. Defaulting to "controlled" (needs clinician review) per the conservative safety policy.',
   };
 }
@@ -273,7 +273,7 @@ export interface RefillTriageResult {
   controlledSubstance: ControlledSubstanceResult;
   /**
    * Controlled substances always route to clinician review regardless of
-   * days-supply eligibility — this mirrors standard pharmacy practice and
+   * days-supply eligibility - this mirrors standard pharmacy practice and
    * also reflects that Photon prescribing ultimately requires a provider's
    * sign-off anyway (see createPrescription in lib/photon/api.ts).
    */

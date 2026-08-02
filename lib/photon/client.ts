@@ -1,7 +1,7 @@
 // Not "server-only"-guarded: scripts/seed-sandbox.ts imports this module
 // through plain tsx (no bundler), and that package hard-throws outside a
 // bundler context. Safe without the guard because nothing under app/**
-// with "use client" imports lib/photon/* (verified by grep) — the actual
+// with "use client" imports lib/photon/* (verified by grep) - the actual
 // protection against secrets in a client bundle is that fact, not this flag.
 import { ClientError, GraphQLClient } from "graphql-request";
 
@@ -12,7 +12,7 @@ import { ClientError, GraphQLClient } from "graphql-request";
  * Everything in this file was verified against Photon's *sandbox* (Neutron)
  * environment via a live token exchange + GraphQL introspection query run
  * against both `api.neutron.health/graphql` and
- * `clinical-api.neutron.health/graphql` while building this client — not
+ * `clinical-api.neutron.health/graphql` while building this client - not
  * just transcribed from docs. Endpoint URLs and the client-credentials grant
  * shape match the docs; the confirmed token scope for our M2M client came
  * back as:
@@ -20,7 +20,7 @@ import { ClientError, GraphQLClient } from "graphql-request";
  *   read:patient write:patient read:prescription read:order write:order
  *   write:invite read:invite read:organization
  *
- * Note there is no `write:prescription` in that list — this is the live
+ * Note there is no `write:prescription` in that list - this is the live
  * confirmation of the docs' "M2M tokens can't create prescriptions" gotcha,
  * not just a doc claim. See createPrescription() in ./api.ts.
  */
@@ -34,7 +34,7 @@ export type PhotonEnvironment = "sandbox" | "production";
  * `prescriptionScreen` (drug/allergen interaction screening) and a few
  * clinical-only queries live on the `clinical` domain. Both domains also
  * expose overlapping operations (e.g. both have `createPatient`, though with
- * different argument shapes) — prefer `api` unless a specific operation is
+ * different argument shapes) - prefer `api` unless a specific operation is
  * only confirmed on `clinical`.
  */
 export type PhotonDomain = "api" | "clinical";
@@ -65,7 +65,7 @@ const ENV_CONFIG: Record<PhotonEnvironment, PhotonEnvironmentConfig> = {
   },
 };
 
-/** Defaults to "sandbox" (Neutron) — set PHOTON_ENV=production to switch. */
+/** Defaults to "sandbox" (Neutron) - set PHOTON_ENV=production to switch. */
 export function resolvePhotonEnvironment(): PhotonEnvironment {
   return process.env.PHOTON_ENV?.trim().toLowerCase() === "production" ? "production" : "sandbox";
 }
@@ -101,12 +101,12 @@ export class PhotonGraphQLError extends Error {
   /**
    * Whatever `data` Photon returned alongside `errors`, if any. GraphQL's
    * null-propagation rules mean a single bad field deep in a response (e.g.
-   * a non-null field that a resolver returned null for — confirmed to
+   * a non-null field that a resolver returned null for - confirmed to
    * happen live against the sandbox `medications` catalog; see
    * searchMedications() in ./api.ts) nulls out just the nearest nullable
    * ancestor, not necessarily the whole response. graphql-request throws on
    * any non-empty `errors[]` regardless, which discards a response that may
-   * still be mostly usable — this field lets a caller opt into recovering
+   * still be mostly usable - this field lets a caller opt into recovering
    * it instead of just losing the request entirely. Untyped (`unknown`)
    * because its shape is whatever the specific query's response shape is.
    */
@@ -137,7 +137,7 @@ export class PhotonGraphQLError extends Error {
    * checks both a conventional `extensions.code` and the message text.
    * TODO: tighten this once we've seen a real permission-denied error shape
    * from Photon (the sandbox M2M client used to build this had read/write
-   * scopes for patients and orders, so we never observed one first-hand —
+   * scopes for patients and orders, so we never observed one first-hand -
    * only confirmed, via the token response, that write:prescription is
    * absent from the granted scopes).
    */
@@ -161,7 +161,7 @@ interface CachedToken {
  * (confirmed live: expires_in came back as 86400), so a simple in-memory
  * cache with a refresh buffer is enough for a single warm server process.
  * TODO: this does not survive a cold start / new serverless instance and is
- * not shared across instances — fine for this MVP's traffic, but a
+ * not shared across instances - fine for this MVP's traffic, but a
  * multi-instance production deployment should move this to a shared cache
  * (e.g. Redis) to avoid every cold instance re-authenticating.
  */
@@ -216,7 +216,7 @@ async function fetchNewToken(): Promise<CachedToken> {
   }
 
   if (!response.ok) {
-    // Never include client_id/client_secret here — only surface what Photon
+    // Never include client_id/client_secret here - only surface what Photon
     // sent back (an OAuth-style error/error_description, if present).
     const description =
       isRecord(parsed) && typeof parsed.error_description === "string"
@@ -263,7 +263,7 @@ export async function getAccessToken(): Promise<string> {
   return token.accessToken;
 }
 
-/** The scope string granted to the current cached token, if any — useful
+/** The scope string granted to the current cached token, if any - useful
  *  for a diagnostics endpoint / the seed script to print what the M2M
  *  client can actually do without ever printing the credential itself. */
 export function getCachedTokenScope(): string | null {

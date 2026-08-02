@@ -3,7 +3,7 @@ import "server-only";
 import type { PendingRefillAction } from "./state";
 
 /**
- * Best-effort plain-language patient-facing message draft — the "patient
+ * Best-effort plain-language patient-facing message draft - the "patient
  * echo" nice-to-have polish item. This is a pure string template, not an LLM
  * call: no model/provider is wired into this repo yet, and this feature is
  * explicitly scoped as non-blocking, so a template keeps it dependency-free
@@ -12,7 +12,7 @@ import type { PendingRefillAction } from "./state";
  * after every confirm outcome).
  *
  * Deliberately says nothing about which backend outcome occurred (real send,
- * simulated-send fallback, or no-treatment-id fallback) — that plumbing
+ * simulated-send fallback, or no-treatment-id fallback) - that plumbing
  * detail belongs in the clinician-facing `send.reason` field, not in text
  * meant for the patient. This is a DRAFT only: nothing here is ever
  * transmitted to the patient by this app; a clinician reviews and sends it

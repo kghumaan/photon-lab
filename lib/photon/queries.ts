@@ -5,7 +5,7 @@ import { gql } from "graphql-request";
  *
  * Domain split (see PhotonDomain in ./client.ts): everything here runs on
  * the `api` domain EXCEPT `PRESCRIPTION_SCREEN_QUERY`, which is `clinical`
- * domain only — that split was confirmed live via introspection while
+ * domain only - that split was confirmed live via introspection while
  * building this client, not assumed from docs.
  */
 
@@ -14,7 +14,7 @@ import { gql } from "graphql-request";
 // ---------------------------------------------------------------------------
 
 /**
- * getPatient — domain: api.
+ * getPatient - domain: api.
  *
  * Field selection confirmed live via introspection against `Patient` on the
  * `api` domain. `allergies`/`allergyStatus`/`medicationHistory` are included
@@ -67,12 +67,12 @@ export const GET_PATIENT_QUERY = gql`
 `;
 
 /**
- * getMedicationHistory — domain: api.
+ * getMedicationHistory - domain: api.
  *
  * A narrower version of GET_PATIENT_QUERY for callers that only need the
  * refill-eligibility inputs (see lib/photon/eligibility.ts). NOTE: as the
  * research flagged, `PatientMedication` (what `medicationHistory` returns)
- * does not itself carry last-fill-date / days-supply / refills-remaining —
+ * does not itself carry last-fill-date / days-supply / refills-remaining -
  * those live on `Prescription`, which is only populated here when the
  * history entry originated from a Photon-issued prescription (as opposed to
  * one synced in via MedHistoryInput from an external EHR). Callers should
@@ -119,7 +119,7 @@ export const GET_MEDICATION_HISTORY_QUERY = gql`
 `;
 
 /**
- * getAllergies — domain: api.
+ * getAllergies - domain: api.
  *
  * The research doc claimed no query existed to read a patient's allergy
  * list back (only `allergyStatus`). That turned out to be incorrect:
@@ -147,11 +147,11 @@ export const GET_ALLERGIES_QUERY = gql`
 `;
 
 /**
- * lookupAllergens — domain: api.
+ * lookupAllergens - domain: api.
  *
  * Catalog lookup confirmed live: `allergens(filter: AllergenFilter)`, where
  * `AllergenFilter` has a single optional `name` field (confirmed via
- * introspection — the research doc didn't specify the filter shape). Used
+ * introspection - the research doc didn't specify the filter shape). Used
  * to resolve a free-text allergen name into the `allergenId` that
  * createPatient/updatePatient's `allergies: [AllergenInput]` expects.
  */
@@ -166,7 +166,7 @@ export const LOOKUP_ALLERGENS_QUERY = gql`
 `;
 
 /**
- * createPatient — domain: api.
+ * createPatient - domain: api.
  *
  * Argument list confirmed live against the `api` domain's createPatient
  * mutation. Superset of the research doc's version (docs only listed
@@ -219,7 +219,7 @@ export const CREATE_PATIENT_MUTATION = gql`
   }
 `;
 
-/** listPatients — domain: api. Used by scripts/seed-sandbox.ts to check for
+/** listPatients - domain: api. Used by scripts/seed-sandbox.ts to check for
  *  already-seeded patients (Photon has no dedicated test-patient mutation,
  *  so the seed script re-runs createPatient idempotently by externalId), and
  *  by app/api/agent/patients/route.ts to power the demo's patient picker,
@@ -251,7 +251,7 @@ export const LIST_PATIENTS_QUERY = gql`
 // and to power the controlled-substance check in lib/photon/eligibility.ts)
 // ---------------------------------------------------------------------------
 
-/** searchMedications — domain: api. `MedicationFilter`'s sub-filters
+/** searchMedications - domain: api. `MedicationFilter`'s sub-filters
  *  (DrugFilter/ProductFilter/PackageFilter) weren't fully explored, so this
  *  intentionally exposes only the common `drug: { name }` shape needed for
  *  a name search; extend as needed. TODO: confirm DrugFilter's full field
@@ -277,13 +277,13 @@ export const SEARCH_MEDICATIONS_QUERY = gql`
 // ---------------------------------------------------------------------------
 
 /**
- * createPrescription — domain: api.
+ * createPrescription - domain: api.
  *
  * IMPORTANT (see lib/photon/api.ts's createPrescription wrapper for the
  * full explanation): the M2M client-credentials token this app
  * authenticates with is confirmed to lack write:prescription scope. This
  * mutation is written for real and is correct against the live schema
- * (argument name `treatmentId`, confirmed via introspection — resolving the
+ * (argument name `treatmentId`, confirmed via introspection - resolving the
  * treatmentId-vs-medicationId ambiguity the research flagged) but calling
  * it with an M2M token is expected to fail a permission check.
  */
@@ -327,7 +327,7 @@ export const CREATE_PRESCRIPTION_MUTATION = gql`
   }
 `;
 
-/** getPrescription — domain: api. Not in the original ask list, but small
+/** getPrescription - domain: api. Not in the original ask list, but small
  *  and useful alongside getOrderStatus for a triage UI that needs to show
  *  refills remaining / state without walking the full patient record. */
 export const GET_PRESCRIPTION_QUERY = gql`
@@ -361,7 +361,7 @@ export const GET_PRESCRIPTION_QUERY = gql`
 // ---------------------------------------------------------------------------
 
 /**
- * getOrderStatus — domain: api.
+ * getOrderStatus - domain: api.
  *
  * The research doc found no confirmed order/prescription status query and
  * recommended relying on webhooks instead. That's now resolved: `Query.order(id: ID!): Order`
@@ -399,7 +399,7 @@ export const GET_ORDER_STATUS_QUERY = gql`
 // ---------------------------------------------------------------------------
 
 /**
- * prescriptionScreen — domain: clinical (NOT api — confirmed via
+ * prescriptionScreen - domain: clinical (NOT api - confirmed via
  * introspection; this operation does not exist on the `api` domain).
  *
  * Shape matches the research doc's version almost exactly; the only change

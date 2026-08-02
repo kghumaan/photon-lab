@@ -2,22 +2,22 @@
  * Seeds Photon's sandbox (Neutron) org with a handful of realistic test
  * patients so the triage demo has real data to query.
  *
- * Photon has no dedicated "create test patient" mutation — createPatient
+ * Photon has no dedicated "create test patient" mutation - createPatient
  * against the sandbox IS the seeding mechanism (confirmed live: the
  * `api` domain's createPatient mutation works fine with the M2M
  * client-credentials token; unlike createPrescription, patient writes ARE
- * in this token's granted scope — see lib/photon/api.ts's createPrescription
+ * in this token's granted scope - see lib/photon/api.ts's createPrescription
  * doc comment for the contrast).
  *
  * Run with:
  *   npm run seed:sandbox
  *
- * GOTCHA — "server-only": lib/photon/client.ts imports the `server-only`
+ * GOTCHA - "server-only": lib/photon/client.ts imports the `server-only`
  * package to make sure it can never end up in a client bundle. That package
  * throws unconditionally unless the `react-server` module-resolution
  * condition is set (Next.js's own bundler sets this automatically for
  * server code; a plain `tsx`/`node` process does not). The npm script below
- * therefore runs this file as `tsx --conditions react-server ...` — see
+ * therefore runs this file as `tsx --conditions react-server ...` - see
  * package.json. If you invoke this file directly with a bare `tsx
  * scripts/seed-sandbox.ts`, importing lib/photon/api.ts will throw
  * immediately with a "cannot be imported from a Client Component" error;
@@ -37,7 +37,7 @@ import { resolve } from "node:path";
 function loadEnvLocal(): void {
   const envPath = resolve(process.cwd(), ".env.local");
   if (!existsSync(envPath)) {
-    console.warn(`[seed-sandbox] No .env.local found at ${envPath} — relying on already-exported env vars.`);
+    console.warn(`[seed-sandbox] No .env.local found at ${envPath} - relying on already-exported env vars.`);
     return;
   }
   const contents = readFileSync(envPath, "utf8");
@@ -58,7 +58,7 @@ loadEnvLocal();
 
 // Imports below run AFTER loadEnvLocal() only because static imports whose
 // side effects merely *define* functions (rather than read process.env at
-// module-evaluation time) are safe regardless of order — lib/photon/client.ts
+// module-evaluation time) are safe regardless of order - lib/photon/client.ts
 // reads PHOTON_CLIENT_ID/SECRET lazily, inside fetchNewToken(), not at
 // import time. Still, keeping loadEnvLocal() as the first statement in this
 // file (not after the imports) documents the intent clearly.
@@ -99,7 +99,7 @@ interface SeedPatientDef {
   name: { first: string; last: string };
   dateOfBirth: string;
   sex: "MALE" | "FEMALE" | "UNKNOWN";
-  /** E.164-ish — Photon's AWSPhone scalar validation isn't documented, so
+  /** E.164-ish - Photon's AWSPhone scalar validation isn't documented, so
    *  this format is a defensive best guess (see CreatePatientInput's phone
    *  field comment in lib/photon/types.ts). */
   phone: string;
@@ -110,7 +110,7 @@ interface SeedPatientDef {
 
 /**
  * Five realistic-ish patients. The first three (Alvarez/Whitfield/Natarajan)
- * predate the psychiatry reframe and are left as-is — harmless extra
+ * predate the psychiatry reframe and are left as-is - harmless extra
  * dropdown entries, and Natarajan's Sertraline history is still psych-
  * relevant. Chen and Vasquez were added specifically for the reframe: real
  * controlled-substance histories (a Schedule II stimulant, a Schedule IV
@@ -178,7 +178,7 @@ const SEED_PATIENTS: SeedPatientDef[] = [
       {
         searchTerm: "Adderall",
         preferGenericName: "Amphetamine",
-        comment: "ADHD, Schedule II — deliberately picked to exercise the controlled-substance review gate with real Photon-side history.",
+        comment: "ADHD, Schedule II - deliberately picked to exercise the controlled-substance review gate with real Photon-side history.",
       },
     ],
     allergies: [],
@@ -199,7 +199,7 @@ const SEED_PATIENTS: SeedPatientDef[] = [
       {
         searchTerm: "Lamotrigine 100 mg Oral tablet",
         preferGenericName: "Lamotrigine",
-        comment: "Mood stabilizer, not controlled — a routine-path refill candidate on the same patient as a controlled one.",
+        comment: "Mood stabilizer, not controlled - a routine-path refill candidate on the same patient as a controlled one.",
       },
     ],
     allergies: [{ searchTerm: "codeine", comment: "Nausea/vomiting on exposure, reported 2015." }],
@@ -225,7 +225,7 @@ async function resolveMedicationHistory(defs: SeedMedicationDef[]): Promise<MedH
     const match = pickBestMedicationMatch(candidates, def.preferGenericName);
     if (!match) {
       console.warn(
-        `[seed-sandbox]   No catalog match for medication "${def.searchTerm}" — skipping this history entry ` +
+        `[seed-sandbox]   No catalog match for medication "${def.searchTerm}" - skipping this history entry ` +
           `(this patient will be created without it rather than fail the whole run).`
       );
       continue;
@@ -242,7 +242,7 @@ async function resolveAllergies(defs: SeedAllergyDef[]): Promise<AllergenInput[]
     const candidates = await lookupAllergens(def.searchTerm);
     const match = pickBestAllergenMatch(candidates, def.searchTerm);
     if (!match) {
-      console.warn(`[seed-sandbox]   No allergen catalog match for "${def.searchTerm}" — skipping.`);
+      console.warn(`[seed-sandbox]   No allergen catalog match for "${def.searchTerm}" - skipping.`);
       continue;
     }
     console.log(`[seed-sandbox]   Matched allergen "${def.searchTerm}" -> ${match.name} (${match.id})`);
@@ -253,8 +253,8 @@ async function resolveAllergies(defs: SeedAllergyDef[]): Promise<AllergenInput[]
 
 /**
  * Best-effort idempotency check. Photon's `PatientFilter` only exposes a
- * `name` field (confirmed via introspection) — there's no filter by
- * externalId — so this can only do a fuzzy "does a patient with this exact
+ * `name` field (confirmed via introspection) - there's no filter by
+ * externalId - so this can only do a fuzzy "does a patient with this exact
  * full name and date of birth already exist" check, not a guaranteed
  * dedupe. Re-running this script will therefore still be safe in the common
  * case but could theoretically create a duplicate if Photon's name search
@@ -271,7 +271,7 @@ async function seedPatient(def: SeedPatientDef): Promise<{ id: string; created: 
 
   const existing = await findExistingSeedPatient(fullName, def.dateOfBirth);
   if (existing) {
-    console.log(`[seed-sandbox]   Already exists as patient ${existing.id} — skipping create.`);
+    console.log(`[seed-sandbox]   Already exists as patient ${existing.id} - skipping create.`);
     return { id: existing.id, created: false };
   }
 
@@ -301,7 +301,7 @@ interface OrganizationSanityCheck {
   name: string;
 }
 
-/** Not part of lib/photon/queries.ts's documented operation list — a small
+/** Not part of lib/photon/queries.ts's documented operation list - a small
  *  inline sanity check so a misconfigured token fails fast with a clear
  *  message instead of a confusing error partway through seeding. */
 async function checkOrganizationConnectivity(): Promise<OrganizationSanityCheck> {

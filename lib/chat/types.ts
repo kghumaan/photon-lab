@@ -21,7 +21,7 @@ export type ChatItem =
       /** True when a prior write (e.g. a queued refill note) can be reversed with one click. */
       undoable?: boolean;
       /** Which Photon operation this step actually hit, e.g. "api · GetPatient"
-       *  or "clinical · PrescriptionScreen" — the debug trace's whole point is
+       *  or "clinical · PrescriptionScreen" - the debug trace's whole point is
        *  showing real technical detail, so this names the real domain +
        *  GraphQL operation, not a paraphrase. */
       api?: string;
@@ -48,7 +48,7 @@ export type ChatItem =
       patientName: string;
       /** The drafted plain-language patient message (see
        *  lib/agent/patient-message.ts). Rendered as a phone/SMS mockup, not
-       *  a plain chat bubble — this demo has no real messaging channel, so
+       *  a plain chat bubble - this demo has no real messaging channel, so
        *  it's a preview of what a patient would see, not evidence anything
        *  was sent. Kept as its own ChatItem kind rather than a plain
        *  "message" so the UI can visually distinguish "drafted for the

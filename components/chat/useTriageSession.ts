@@ -169,7 +169,7 @@ export function useTriageSession() {
   const resolveConfirm = useCallback(
     async (id: string, action: "confirm" | "decline" | "reopen") => {
       if (action === "reopen") {
-        // Deliberately does NOT flip the item to "resolving" first — that
+        // Deliberately does NOT flip the item to "resolving" first - that
         // status drives ConfirmCard's `resolved` check, and flipping it
         // early would swap back to the pending-card branch before we have
         // the real label/reason/fields to show, flashing a stale card.
@@ -252,7 +252,7 @@ export function useTriageSession() {
 
           if (result.patientMessageDraft) {
             // Rendered as a phone/SMS mockup (see PatientPreviewCard), not a
-            // plain chat line — explicitly labeled a preview there too:
+            // plain chat line - explicitly labeled a preview there too:
             // this app has no real patient-messaging channel (Photon
             // doesn't provide one), so nothing was actually sent, same
             // "never claim something that didn't happen" rule as the

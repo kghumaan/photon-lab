@@ -60,7 +60,7 @@ function StepIcon({ status, label }: { status: ToolItem["status"]; label: string
 /**
  * The clinician-facing counterpart to ToolCallLine (which is now debug-panel
  * only): short label, icon, no summary/api/status-code noise. Lives inline
- * in the main chat transcript, accumulating like a checklist — this is what
+ * in the main chat transcript, accumulating like a checklist - this is what
  * was there before the technical trace moved to its own side panel, just
  * with plain-language text instead of raw step names.
  */
@@ -89,7 +89,7 @@ export function FriendlyStepLine({
         <button
           type="button"
           onClick={() => onUndo?.(item.id)}
-          className="ml-0.5 rounded-photon px-1.5 py-0.5 text-[0.75rem] font-medium text-navy underline decoration-cyan decoration-2 underline-offset-2 transition-colors hover:bg-cyan/10 active:scale-[0.97]"
+          className="ml-0.5 cursor-pointer rounded-photon px-1.5 py-0.5 text-[0.75rem] font-medium text-navy underline decoration-cyan decoration-2 underline-offset-2 transition-colors hover:bg-cyan/10 active:scale-[0.97]"
           style={{ transitionDuration: "100ms" }}
         >
           Undo

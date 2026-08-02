@@ -21,7 +21,7 @@ function deriveStatus(items: ChatItem[], isRunning: boolean): RowStatus {
     return confirm.riskLevel === "review" ? "review" : "routine";
   }
   if (isRunning) return "triaging";
-  // A run finished with messages but never produced a confirm card — the
+  // A run finished with messages but never produced a confirm card - the
   // only way triage.ts exits without one is its early fatal bail-out (e.g.
   // patient id not found).
   return items.length > 0 ? "error" : "triaging";
@@ -29,7 +29,7 @@ function deriveStatus(items: ChatItem[], isRunning: boolean): RowStatus {
 
 const STATUS_META: Record<RowStatus, { label: string; className: string }> = {
   triaging: { label: "Triaging…", className: "bg-surface-muted text-foreground/50" },
-  routine: { label: "Routine — ready", className: "bg-navy/10 text-navy" },
+  routine: { label: "Routine - ready", className: "bg-navy/10 text-navy" },
   review: { label: "Needs review", className: "bg-warning/10 text-warning" },
   confirmed: { label: "Sent", className: "bg-navy/10 text-navy" },
   declined: { label: "Declined", className: "bg-foreground/10 text-foreground/50" },
@@ -38,20 +38,19 @@ const STATUS_META: Record<RowStatus, { label: string; className: string }> = {
 
 /**
  * One row in the refill queue: auto-triages itself on mount (this is the
- * "your queue triages itself" beat — a clinic doesn't process refills one at
+ * "your queue triages itself" beat - a clinic doesn't process refills one at
  * a time, it processes a batch), and reports its own status up to QueueView
  * for the bulk-confirm count.
  *
- * The row itself is just a compact button — full detail (the same ChatPanel
- * + DebugTracePanel used everywhere else) renders into `detailTarget`, a DOM
- * node QueueView owns in its right-hand panel, via a React portal. That's a
- * deliberate change from an earlier inline-accordion version: expanding a
- * row in place, in a narrow scrolling list, read as cluttered — there's
- * simply more room on the right, and it keeps the queue itself scannable
- * while a request is open. Each row still owns its own useTriageSession()
- * instance regardless of where its content is rendered; QueueView never
- * reaches into that state directly, it only gets a status string, a
- * "confirm now" signal, and (when selected) a place to portal into.
+ * The row itself is just a compact button - full detail (the same ChatPanel
+ * + DebugTracePanel used everywhere else) renders into `chatTarget` /
+ * `traceTarget`, two DOM nodes QueueView owns as separate side-by-side
+ * columns, via React portals. Two targets rather than one so the trace can
+ * sit beside the chat (matching AdHocRequestView) instead of stacked
+ * beneath it. Each row still owns its own useTriageSession() instance
+ * regardless of where its content is rendered; QueueView never reaches into
+ * that state directly, it only gets a status string, a "confirm now"
+ * signal, and (when selected) places to portal into.
  */
 export function QueueRow({
   patientId,
@@ -60,7 +59,8 @@ export function QueueRow({
   note,
   selected,
   onSelect,
-  detailTarget,
+  chatTarget,
+  traceTarget,
   bulkConfirmSignal,
   onStatusChange,
 }: {
@@ -70,8 +70,9 @@ export function QueueRow({
   note?: string;
   selected: boolean;
   onSelect: () => void;
-  /** Non-null only when this row is the selected one — see QueueView. */
-  detailTarget: HTMLElement | null;
+  /** Both non-null only when this row is the selected one - see QueueView. */
+  chatTarget: HTMLElement | null;
+  traceTarget: HTMLElement | null;
   bulkConfirmSignal: number;
   onStatusChange: (status: RowStatus) => void;
 }) {
@@ -121,7 +122,7 @@ export function QueueRow({
       <button
         type="button"
         onClick={onSelect}
-        className={`flex w-full items-center justify-between gap-3 rounded-photon border px-4 py-3 text-left transition-colors ${
+        className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-photon border px-4 py-3 text-left transition-colors ${
           selected ? "border-navy/30 bg-navy/[0.04]" : "border-border bg-surface hover:bg-surface-muted"
         }`}
       >
@@ -137,16 +138,18 @@ export function QueueRow({
         </span>
       </button>
 
-      {detailTarget &&
+      {chatTarget &&
         createPortal(
-          <>
-            <div className="flex h-[24rem] flex-col overflow-hidden rounded-photon border border-border bg-surface-muted">
-              <ChatPanel items={items} onResolve={resolveConfirm} onUndo={undoDraftNote} className="min-h-0" />
-            </div>
-            <DebugTracePanel items={toolItems} />
-          </>,
-          detailTarget
+          <ChatPanel
+            items={items}
+            onResolve={resolveConfirm}
+            onUndo={undoDraftNote}
+            className="min-h-0"
+            hideConfirmReason
+          />,
+          chatTarget
         )}
+      {traceTarget && createPortal(<DebugTracePanel items={toolItems} />, traceTarget)}
     </>
   );
 }
